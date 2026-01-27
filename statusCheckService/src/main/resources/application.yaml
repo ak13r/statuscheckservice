@@ -1,0 +1,29 @@
+server:
+  port: 8585
+  servlet:
+    context-path: /statusCheck
+
+
+spring:
+  datasource:
+    url: jdbc:mysql://localhost:3306/sender_db
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    username: root
+    password: Yasin2000!!
+  mail:
+    host: smtp.gmail.com
+    port: 587
+    username: yasin.huseyn.dev@gmail.com
+    password: ijck jthe kvsh wxjh  # App Password
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+
+
+  jpa:
+    show-sql: true
+    hibernate:
+      ddl-auto: update

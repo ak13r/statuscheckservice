@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+    <meta charset="UTF-8">
+    <title>Login</title>
+
+    <style>
+        body {
+            margin: 0;
+            height: 100vh;
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #6a11cb, #2575fc);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.5);
+            display: none;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-content {
+            background: #fff;
+            padding: 30px;
+            width: 340px;
+            border-radius: 12px;
+            text-align: center;
+            animation: fadeIn 0.4s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.9); }
+            to   { opacity: 1; transform: scale(1); }
+        }
+
+        input {
+            width: 90%;
+            padding: 12px;
+            font-size: 16px;
+            margin-top: 15px;
+        }
+
+        button {
+            margin-top: 20px;
+            padding: 12px 25px;
+            background: #0d6efd;
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+
+        button:disabled {
+            background: gray;
+            cursor: not-allowed;
+        }
+
+        #message {
+            margin-top: 15px;
+            font-weight: bold;
+            font-size: 16px;
+        }
+
+        .success {
+            color: green;
+            animation: pop 0.4s ease;
+        }
+
+        .error {
+            color: red;
+        }
+
+        @keyframes pop {
+            0% { transform: scale(0.7); }
+            100% { transform: scale(1); }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="modal" id="modal">
+    <div class="modal-content">
+        <h2>Şifrəni daxil edin</h2>
+
+        <input type="password" id="password" placeholder="Şifrəniz">
+        <br>
+        <button id="btn">Təsdiqlə</button>
+
+        <div id="message"></div>
+    </div>
+</div>
+
+<script>
+    const modal = document.getElementById("modal");
+    const message = document.getElementById("message");
+    const btn = document.getElementById("btn");
+    const passwordInput = document.getElementById("password");
+
+    // token URL-dən
+    const token = new URLSearchParams(window.location.search).get("token");
+
+    /* =========================
+       PAGE LOAD – TOKEN CHECK
+    ========================= */
+        fetch("http://localhost:8585/statusCheck/user/check-token?token=" + token)
+            .then(res => res.json())
+            .then(data => {
+                modal.style.display = "flex";
+
+                // Backend status code yoxlanır
+                const statusCode = data.status?.code;   // int tipində
+                const statusMessage = data.status?.message;
+
+                if (statusCode !== 1) {   // 1 → success
+                    message.innerText = statusMessage || "Session has ended ❌";
+                    message.className = "error";
+                    btn.disabled = true;
+                    passwordInput.disabled = true;
+                } else {
+                    // Success
+                    btn.disabled = false;
+                    passwordInput.disabled = false;
+                }
+            })
+            .catch(err => {
+                modal.style.display = "flex";
+                message.innerText = "Session error";
+                message.className = "error";
+                btn.disabled = true;
+                passwordInput.disabled = true;
+            });
+
+    /* =========================
+       BUTTON CLICK – SUBMIT
+    ========================= */
+    btn.onclick = function () {
+
+        message.innerText = "";
+        message.className = "";
+
+        const password = passwordInput.value;
+
+        if (!password) {
+            message.innerText = "Şifrə boş ola bilməz";
+            message.className = "error";
+            return;
+        }
+
+        fetch("http://localhost:8585/statusCheck/user/update", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                token: token,
+                password: password
+            })
+        })
+            .then(r => r.json())
+            .then(data => {
+
+                if (data.status && data.status.code === "SUCCESS") {
+                    message.innerText = "Qeydiyyat uğurla tamamlandı ✔";
+                    message.className = "success";
+                    btn.disabled = true;
+                    passwordInput.disabled = true;
+                } else {
+                    message.innerText = data.status.message || "Xəta baş verdi";
+                    message.className = "error";
+                }
+            })
+            .catch(() => {
+                message.innerText = "Server xətası";
+                message.className = "error";
+            });
+    };
+</script>
+
+</body>
+</html>
